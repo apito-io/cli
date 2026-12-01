@@ -74,6 +74,49 @@ has_sudo() {
     command_exists sudo
 }
 
+# fetch_latest_tag retries the GitHub API, then falls back to the releases/latest redirect.
+# GITHUB_TOKEN is sent when set and is never printed.
+fetch_latest_tag() {
+    local api="https://api.github.com/repos/apito-io/cli/releases/latest"
+    local wait tag status body message location headers
+    for wait in 0 2 4 8; do
+        if [ "$wait" != "0" ]; then
+            print_warning "Retrying GitHub releases/latest in ${wait}s" >&2
+            sleep "$wait"
+        fi
+        body=$(mktemp)
+        local curl_args=(-sS -H "Accept: application/vnd.github+json")
+        if [ -n "${GITHUB_TOKEN:-}" ]; then
+            curl_args+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+        fi
+        status=$(curl "${curl_args[@]}" -w '%{http_code}' -o "$body" "$api" || true)
+        tag=$(grep 'tag_name' "$body" | head -1 | cut -d'"' -f4)
+        if [ "$status" = "200" ] && [ -n "$tag" ]; then
+            rm -f "$body"
+            printf '%s\n' "$tag"
+            return 0
+        fi
+        message=$(grep -o '"message":"[^"]*"' "$body" | head -1 | cut -d'"' -f4)
+        if [ -n "$message" ]; then
+            print_error "GitHub releases/latest failed: HTTP ${status:-000}: ${message}" >&2
+        else
+            print_error "GitHub releases/latest failed: HTTP ${status:-000}" >&2
+        fi
+        rm -f "$body"
+    done
+
+    print_warning "Falling back to https://github.com/apito-io/cli/releases/latest" >&2
+    headers=$(curl -sI https://github.com/apito-io/cli/releases/latest || true)
+    location=$(printf '%s\n' "$headers" | awk 'tolower($1)=="location:" {print $2}' | tr -d '\r' | tail -1)
+    tag=$(printf '%s\n' "$location" | sed -n 's#.*/tag/\(v[^/[:space:]]*\).*#\1#p')
+    if [ -n "$tag" ]; then
+        printf '%s\n' "$tag"
+        return 0
+    fi
+    print_error "Could not read a release tag from the redirect (${location:-no Location header})." >&2
+    return 1
+}
+
 # Function to get installation directory
 get_install_dir() {
     if is_root; then
@@ -210,8 +253,9 @@ main() {
     
     # Fetch latest release
     print_step "📦 Fetching latest release..."
-    local latest_tag=$(curl -s https://api.github.com/repos/apito-io/cli/releases/latest | grep 'tag_name' | cut -d\" -f4)
-    
+    local latest_tag
+    latest_tag=$(fetch_latest_tag) || exit 1
+
     if [ -z "$latest_tag" ]; then
         print_error "Failed to fetch the latest release tag."
         exit 1
@@ -261,7 +305,16 @@ main() {
     local temp_dir=$(mktemp -d)
     
     print_status "Temporary directory: $temp_dir"
-    print_status "Installation strategy: ~/.local/bin + symlink to /usr/local/bin"
+    local local_bin_dir="$HOME/.local/bin"
+    local skip_system_symlink=0
+    if [ -n "${APITO_INSTALL_DIR:-}" ]; then
+        local_bin_dir="$APITO_INSTALL_DIR"
+        skip_system_symlink=1
+    elif [ -n "${PREFIX:-}" ]; then
+        local_bin_dir="${PREFIX}/bin"
+        skip_system_symlink=1
+    fi
+    print_status "Installation directory: $local_bin_dir"
     echo
     
     # Download binary
@@ -295,8 +348,6 @@ main() {
     # Install binary
     print_step "🔧 Installing binary..."
     
-    # Always install to ~/.local/bin first
-    local local_bin_dir="$HOME/.local/bin"
     local local_target="$local_bin_dir/apito"
     
     # Ensure ~/.local/bin exists
@@ -310,6 +361,13 @@ main() {
     chmod +x "$local_target"
     print_success "Binary installed to: $local_target"
     
+    if [ "$skip_system_symlink" = "1" ]; then
+        ensure_install_dir "$local_bin_dir"
+        rm -rf "$temp_dir"
+        print_success "🎉 Apito CLI installed to $local_target"
+        exit 0
+    fi
+
     # Create symlink in /usr/local/bin for immediate availability
     local symlink_target="/usr/local/bin/apito"
     
