@@ -28,8 +28,8 @@ The contract is [`.knowledge/features/cli-contract.md`](.knowledge/features/cli-
 
 The Apito CLI installs and runs a local engine and console, and talks to Apito Cloud. Supported databases are SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB.
 <p align="center">
-  <a href="https://apito.io"><strong>Website</strong></a> ·
-  <a href="https://apito.io/docs"><strong>Documentation</strong></a> ·
+  <a href="https://apito.io?utm_source=github&utm_medium=referral&utm_campaign=oss-launch&utm_content=readme-website"><strong>Website</strong></a> ·
+  <a href="https://apito.io/docs?utm_source=github&utm_medium=referral&utm_campaign=oss-launch&utm_content=readme-docs"><strong>Documentation</strong></a> ·
   <a href="https://discord.gg/Xb7p2ddC6E"><strong>Discord</strong></a>
 </p>
 
@@ -701,7 +701,7 @@ apito plugin add https://github.com/udhvabon/hc-prottoy-plugin.git
 apito plugin add hc-auth-plugin --account production --replace
 ```
 
-The `add` command fetches the latest release from GitHub, downloads the platform-specific binary (darwin/linux/windows, amd64/arm64), and deploys it. Use official plugin IDs from the registry or any GitHub repository URL that follows the [plugin deployment docs](https://apito.io/docs/plugin-deploy-docs).
+The `add` command fetches the latest release from GitHub, downloads the platform-specific binary (darwin/linux/windows, amd64/arm64), and deploys it. Use official plugin IDs from the registry or any GitHub repository URL that follows the [plugin deployment docs](https://apito.io/docs/plugin-deploy-docs?utm_source=github&utm_medium=referral&utm_campaign=oss-launch&utm_content=readme-docs).
 
 **Plugin Creation Workflow:**
 
@@ -1620,7 +1620,7 @@ apito plugin deploy                 # Deploy to production (uses default, requir
 ## 🔗 Useful Links
 
 - **Apito Platform**: https://app.apito.io
-- **Documentation**: https://apito.io/docs
+- **Documentation**: https://apito.io/docs?utm_source=github&utm_medium=referral&utm_campaign=oss-launch&utm_content=readme-docs
 - **GitHub**: https://github.com/apito-io/cli
 - **Support**: https://github.com/apito-io/cli/issues
 
