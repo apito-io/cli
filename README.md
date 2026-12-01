@@ -4,15 +4,11 @@ One Apache-licensed binary for a local engine and Apito Cloud. Cloud-only comman
 
 `apito login` asks the local engine at `http://localhost:5055` for a code, then opens the console at `http://localhost:4055/cli`. Cloud uses `https://api.apito.io` and opens the console URL that server returns. Custom asks for the server URL and an `apt_` token. The token is stored outside `config.yml`. Project keys (`ak_`) are separate and are shown once at creation.
 
-`apito mcp connect` uses the same Local, Cloud, or Custom choice and opens `/mcp`. It stores a separate read-only MCP token and writes a client config that points at the engine's HTTP MCP endpoint (`<server>/mcp`). The config never contains a token. The engine serves MCP; the CLI does not run an MCP server.
-
 ```text
 apito login [name]
 apito account list|select|test|remove
 apito project list|open
 apito key project list|create|revoke
-apito mcp connect [name]
-apito mcp config --client cursor|claude
 apito gen --language typescript|go --framework astro|react|none
 apito tenant list|create
 apito client invite|status
@@ -20,7 +16,7 @@ apito backup list|run
 apito restore preview|apply
 ```
 
-`apito gen` writes TypeScript/TSX or Go. It does not emit plain JavaScript or Python. `--framework none` writes types and an SDK without React Query hooks. Generated files and `.apito-gen-manifest.json` do not contain tokens. `apito handover` moves a self-hosted project. `apito client` is a Cloud engagement and is separate.
+`apito gen` writes TypeScript/TSX or Go. It does not emit plain JavaScript or Python. `--framework none` writes types and an SDK without React Query hooks. Generated files and `.apito-gen-manifest.json` do not contain tokens. `apito client` is a Cloud engagement and is separate.
 
 The contract is [`.knowledge/features/cli-contract.md`](.knowledge/features/cli-contract.md).
 
@@ -30,8 +26,7 @@ The contract is [`.knowledge/features/cli-contract.md`](.knowledge/features/cli-
 
 ## Earlier command reference
 
-The Apito CLI installs and runs a local engine and console, and talks to Apito Cloud. Supported databases are SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB. DynamoDB, Oracle, and Cassandra are coming soon.
-
+The Apito CLI installs and runs a local engine and console, and talks to Apito Cloud. Supported databases are SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB.
 <p align="center">
   <a href="https://apito.io"><strong>Website</strong></a> ·
   <a href="https://apito.io/docs"><strong>Documentation</strong></a> ·
@@ -118,8 +113,7 @@ The Apito CLI installs and runs a local engine and console, and talks to Apito C
 ### ✨ **Enhanced Database Management**
 
 - **Interactive Database Setup**: Choose between default credentials or custom configuration
-- **Multiple Database Support**: SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB. DynamoDB, Oracle, and Cassandra are coming soon.
-- **Persistent Data Volumes**: Named Docker volumes for data persistence
+- **Multiple Database Support**: SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB.- **Persistent Data Volumes**: Named Docker volumes for data persistence
 - **Configuration Overwrite Protection**: Confirmation prompts before overwriting existing settings
 
 ### 🐳 **Improved Docker Integration**
@@ -386,8 +380,7 @@ apito start --db project  # Start project database
 
 **Features:**
 
-- **Interactive Database Selection**: SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB. DynamoDB, Oracle, and Cassandra are coming soon.
-- **Credential Options**: Use default credentials or enter custom configuration
+- **Interactive Database Selection**: SQLite, PostgreSQL, MySQL, MariaDB, and MongoDB.- **Credential Options**: Use default credentials or enter custom configuration
 - **Smart Configuration**: Automatic detection of existing database settings
 - **Overwrite Protection**: Confirmation prompts before overwriting existing configuration
 - **Persistent Volumes**: Named Docker volumes for data persistence
@@ -399,8 +392,6 @@ apito start --db project  # Start project database
 - **MySQL** (port 3306) - Popular open-source database
 - **MariaDB** (port 3307) - MySQL fork with enhanced features
 - **MongoDB** (port 27017)
-
-DynamoDB, Oracle, and Cassandra are coming soon.
 
 **Configuration Options:**
 
@@ -1028,8 +1019,6 @@ apito create <resource> [options]
 - **PostgreSQL**
 - **MongoDB**
 
-DynamoDB, Oracle, and Cassandra are coming soon.
-
 **Examples:**
 
 ```bash
@@ -1316,14 +1305,10 @@ The CLI manages engine configuration in `~/.apito/bin/.env`:
 - **Embedded**: SQLite
 - **External**: PostgreSQL, MySQL, MariaDB, MongoDB
 
-DynamoDB, Oracle, and Cassandra are coming soon.
-
 #### **Project Database:**
 
 - **Embedded**: SQLite
 - **External**: PostgreSQL, MySQL, MariaDB, MongoDB
-
-DynamoDB, Oracle, and Cassandra are coming soon.
 
 ### Docker Integration
 
