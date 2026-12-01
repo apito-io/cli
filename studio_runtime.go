@@ -142,7 +142,7 @@ func startStudioContainer() error {
 	}
 	print_success("Studio is running")
 	fmt.Println("  Console: http://localhost:" + studioPublishPort)
-	fmt.Println("  Admin:   http://localhost:" + studioPublishPort + "/admin")
+	fmt.Println("  Login:   http://localhost:" + studioPublishPort + "/auth/login")
 	fmt.Println("  Engine:  http://localhost:" + studioEnginePort)
 	printStudioLogin()
 	return nil

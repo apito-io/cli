@@ -303,14 +303,14 @@ func waitForStudioReady() error {
 		},
 	}
 	print_status("Checking http://localhost:" + studioPublishPort)
-	print_status("Checking http://localhost:" + studioPublishPort + "/admin")
+	print_status("Checking http://localhost:" + studioPublishPort + "/auth/login")
 	deadline := time.Now().Add(30 * time.Second)
 	var last error
 	for {
 		last = checkStudioReady(client)
 		if last == nil {
 			print_success("Console answered at http://localhost:" + studioPublishPort)
-			print_success("Admin answered at http://localhost:" + studioPublishPort + "/admin")
+			print_success("Login answered at http://localhost:" + studioPublishPort + "/auth/login")
 			print_success("Engine answered at http://localhost:" + studioEnginePort)
 			return nil
 		}
@@ -323,7 +323,7 @@ func waitForStudioReady() error {
 
 func checkStudioReady(client *http.Client) error {
 	console, consoleErr := probeURL(client, "http://127.0.0.1:"+studioPublishPort+"/")
-	admin, adminErr := probeURL(client, "http://127.0.0.1:"+studioPublishPort+"/admin")
+	admin, adminErr := probeURL(client, "http://127.0.0.1:"+studioPublishPort+"/auth/login")
 	engine, engineErr := probeURL(client, "http://127.0.0.1:"+studioEnginePort+"/")
 	return studioReadyError(console, consoleErr, admin, adminErr, engine, engineErr)
 }
@@ -340,7 +340,7 @@ func probeURL(client *http.Client, rawURL string) (urlProbe, error) {
 
 func studioReadyError(console urlProbe, consoleErr error, admin urlProbe, adminErr error, engine urlProbe, engineErr error) error {
 	consoleURL := "http://localhost:" + studioPublishPort
-	adminURL := consoleURL + "/admin"
+	adminURL := consoleURL + "/auth/login"
 	engineURL := "http://localhost:" + studioEnginePort
 	if consoleErr != nil && engineErr == nil && strings.Contains(strings.ToLower(engine.Server), "nginx") {
 		return fmt.Errorf("%s did not answer. Port %s is serving nginx, so the engine cannot bind and the API will not run", consoleURL, studioEnginePort)
@@ -371,5 +371,5 @@ func acceptableConsoleStatus(status int) bool {
 }
 
 func acceptableAdminStatus(status int) bool {
-	return status > 0 && status != http.StatusBadGateway && status != http.StatusServiceUnavailable && status != http.StatusGatewayTimeout
+	return status >= 200 && status < 400
 }

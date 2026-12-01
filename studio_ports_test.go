@@ -67,15 +67,19 @@ func TestStudioReadyErrorRejectsDeadConsoleAndGateway(t *testing.T) {
 	}
 
 	err = studioReadyError(urlProbe{Status: 200}, nil, urlProbe{Status: 502}, nil, urlProbe{Status: 200}, nil)
-	if err == nil || !containsAll(t, err.Error(), "/admin", "502") {
+	if err == nil || !containsAll(t, err.Error(), "/auth/login", "502") {
 		t.Fatalf("admin gateway err = %v", err)
 	}
 }
 
 func TestStudioReadyErrorAcceptsConsoleAndAdmin(t *testing.T) {
-	err := studioReadyError(urlProbe{Status: 200}, nil, urlProbe{Status: 404}, nil, urlProbe{Status: 404}, nil)
+	err := studioReadyError(urlProbe{Status: 200}, nil, urlProbe{Status: 200}, nil, urlProbe{Status: 404}, nil)
 	if err != nil {
 		t.Fatal(err)
+	}
+	err = studioReadyError(urlProbe{Status: 200}, nil, urlProbe{Status: 404}, nil, urlProbe{Status: 200}, nil)
+	if err == nil || !containsAll(t, err.Error(), "/auth/login", "404") {
+		t.Fatalf("login 404 err = %v", err)
 	}
 }
 

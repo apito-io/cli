@@ -26,6 +26,7 @@ func TestFormatStudioStatusHidesPasswordAndShowsLivePorts(t *testing.T) {
 		"CLI:       v0.5.5",
 		"ports 4055 and 5055",
 		"Console: live  http://localhost:4055",
+		"Login:   live  http://localhost:4055/auth/login",
 		"Engine:  live  http://localhost:5055",
 		"Email:    oss@apito.io",
 		"Password: hidden",

@@ -232,7 +232,7 @@ func startApito() {
 			return
 		}
 		fmt.Println()
-		print_success("Docker services started (engine:5050, console:4000)")
+		print_success("Docker services started (engine:5055, console:4055)")
 
 	default:
 		print_error("Invalid run mode: " + mode)
@@ -241,8 +241,8 @@ func startApito() {
 	fmt.Println()
 
 	print_success("🎉 Apito is now running!")
-	print_status("Engine: http://localhost:5050")
-	print_status("Console: http://localhost:4000")
+	print_status("Engine: http://localhost:5055")
+	print_status("Console: http://localhost:4055/auth/login")
 	print_status("Services run in the background.")
 	print_status("First time? Run 'apito logs engine' for login credentials.")
 	print_status("To stop services, run 'apito stop'")

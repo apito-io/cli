@@ -65,7 +65,7 @@ func formatStudioStatus(view studioStatusView) string {
 Running
   Studio:  %s  ports %s and %s
   Console: %s  http://localhost:%s
-  Admin:   %s  http://localhost:%s/admin
+  Login:   %s  http://localhost:%s/auth/login
   Engine:  %s  http://localhost:%s
 
 Login
@@ -130,7 +130,7 @@ func collectStudioStatus() studioStatusView {
 	}
 	client := &http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{Proxy: nil}}
 	console, consoleErr := probeURL(client, "http://127.0.0.1:"+studioPublishPort+"/")
-	admin, adminErr := probeURL(client, "http://127.0.0.1:"+studioPublishPort+"/admin")
+	admin, adminErr := probeURL(client, "http://127.0.0.1:"+studioPublishPort+"/auth/login")
 	engine, engineErr := probeURL(client, "http://127.0.0.1:"+studioEnginePort+"/")
 	view.ConsoleLive = consoleErr == nil && acceptableConsoleStatus(console.Status)
 	view.AdminLive = adminErr == nil && acceptableAdminStatus(admin.Status)
