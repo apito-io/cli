@@ -995,8 +995,6 @@ apito create <resource> [options]
 **Resources:**
 
 - `project` - Create a new Apito project via API
-- `function` - Create a new function (coming soon)
-- `model` - Create a new data model (coming soon)
 
 **Options:**
 
