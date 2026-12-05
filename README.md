@@ -105,7 +105,7 @@ The Apito CLI installs and runs a local engine and console, and talks to Apito C
 - **Add from Registry**: Install plugins with `apito plugin add <name>` from the official registry or any GitHub URL
 - **Hot Reload Plugins**: Deploy and update HashiCorp plugins without server restarts
 - **Multi-language Support**: Create plugins in Go, JavaScript, or Python
-- **Secure Deployment**: Unified `apt_` access token authentication for plugin operations
+- **Token Authentication**: Unified `apt_` access token authentication for plugin operations
 - **Plugin Lifecycle Management**: Create, deploy, update, start, stop, restart, and delete plugins
 - **Template Scaffolding**: Generate plugin scaffolds with best practices built-in
 - **Real-time Status Monitoring**: Live plugin status and health checks
@@ -680,9 +680,9 @@ apito plugin <command> [options]
 **Features:**
 
 - **Hot Reload**: Deploy and update plugins without server restarts
-- **Process Isolation**: HashiCorp go-plugin framework for fault tolerance
+- **Separate process**: HashiCorp go-plugin framework for fault tolerance
 - **Multi-language Support**: Go, JavaScript, Python plugin development
-- **Secure Deployment**: Unified `apt_` access token authentication
+- **Token Authentication**: Unified `apt_` access token authentication
 - **Real-time Status**: Live plugin status monitoring and health checks
 - **Template Generation**: Scaffold creation with best practices
 - **Confirmation System**: Sensitive operations require explicit confirmation with detailed operation information
@@ -1617,7 +1617,7 @@ apito plugin deploy                 # Deploy to production (uses default, requir
 
 ## 🔗 Useful Links
 
-- **Apito Platform**: https://app.apito.io
+- **Apito Platform**: https://app.apito.io/?utm_source=github&utm_medium=referral&utm_campaign=oss-launch&utm_content=readme-website
 - **Documentation**: https://apito.io/docs?utm_source=github&utm_medium=referral&utm_campaign=oss-launch&utm_content=readme-docs
 - **GitHub**: https://github.com/apito-io/cli
 - **Support**: https://github.com/apito-io/cli/issues
