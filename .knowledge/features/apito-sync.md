@@ -23,6 +23,7 @@ timestamp: 2026-07-16T00:00:00Z
 - **Functions path**: `projectFunctionsInfo` (incl. `active_revision_hash`) → diff by name (`sync_function_diff.go`: add/update/deploy) → multiselect → upsert and/or `deployFunctionToProject`. Orchestration in `sync_functions.go`.
 - **Content path**: model selection → paginated copy with relation awareness (`sync_content.go`). Content is **not** supported from filesystem — use an SDK seed script after Console publish.
 - **Dry run**: `--dry-run` shows plan; `--yes` skips confirmations.
+- **Apply guards (schema)**: right before sending, sync re-reads `schemaVersioningStatus`; if the destination draft moved since planning (changeset ID or pending-op count) it aborts with nothing sent. During apply, an `add_field` failing with "already exists in draft" triggers a draft read (`schemaPreview`); if that exact field path is in the draft, another client is staging into the same draft and the run **stops** (no further changes sent). Ctrl-C stops after the change in flight (second Ctrl-C exits 130). Every interrupted run prints a summary with each unsent change as `not attempted` (relations are sent last, so they're named explicitly), warns not to publish, and returns an error. After a clean run, foreign ops in the draft (pending ops grew by more than this run staged) trigger a warning.
 
 ## Filesystem schema (Blueprints)
 
@@ -84,7 +85,7 @@ Function definitions are tenant-agnostic — for SaaS, pass a tenant at invoke/t
 - `sync.go`, `sync_graphql.go`, `sync_schema.go`, `sync_schema_merge.go`, `sync_schema_fs.go`
 - `sync_diff.go`, `sync_apply.go`, `sync_content.go`, `sync_plan.go`
 - Functions: `sync_functions.go`, `sync_function_fs.go`, `sync_function_diff.go`
-- Tests: `sync_diff_test.go`, `sync_apply_test.go`, `sync_schema_merge_test.go`, `sync_schema_fs_test.go`, `sync_select_test.go`, `sync_functions_test.go`
+- Tests: `sync_apply_stop_test.go`, `sync_concurrent_e2e_test.go`, `sync_interrupt_unix_test.go`, `sync_diff_test.go`, `sync_apply_test.go`, `sync_schema_merge_test.go`, `sync_schema_fs_test.go`, `sync_select_test.go`, `sync_functions_test.go`
 
 ## Dependencies
 
@@ -98,6 +99,7 @@ Function definitions are tenant-agnostic — for SaaS, pass a tenant at invoke/t
 - Schema sync on pro never bypasses versioning — stages drafts, not live DDL directly.
 - A cardinality change (1:1, 1:N, N:1, N:N) is staged with `previewSchemaRelationTransition` and `stageRelationTransition`, using the live edge's model and `known_as` and the engine's exact acknowledgement. Both stored relations must be present; sync does not guess a missing one. `upsertConnectionToModel` stays for new relations and same-shape direction repairs. The engine rejects a storage-changing upsert. Sync still does not publish; Console publish runs the migration. Requires engine v2.5.0 or newer.
 - Use canonical naming from engine — sync merge relies on stable model/field IDs.
+- **One writer per draft.** Sync plans against live + draft once; it never keeps applying after it detects another client staging into the same draft, and never applies when the draft moved between plan and apply. A partial run never exits 0 or looks complete — unsent changes are listed as `not attempted`.
 
 ## Common bugs
 
@@ -105,9 +107,11 @@ Function definitions are tenant-agnostic — for SaaS, pass a tenant at invoke/t
 - Picking a project not in token `project_ids` → clear error after select (regenerate token with that project).
 - Destination with schema staging: forgetting Console publish after sync → API still on old schema.
 - Content sync without schema parity → relation FK violations.
+- Many fields fail with "a field with identifier … already exists in draft" on models that were just created, then the run is cut off before relations (udbhabon/Shilpo `sync-logs.log`, 2026-11-30) → a second writer (MCP agent/another sync) staged into the same draft mid-run. Now stops at the first real collision. Recovery: stop the other writer, discard the draft in Console, re-run `apito sync`.
 
 ## Tests
 
+- `sync_apply_stop_test.go` (second-writer stop, nested false positive continues, draft-read failure continues, Ctrl-C stop + summary, draft-changed check, foreign-op count), `sync_interrupt_unix_test.go` (real SIGINT → graceful stop), `sync_concurrent_e2e_test.go` (real `runSchemaSyncFromModels` over HTTP against an in-memory fake engine: clean run, mid-run second writer, draft changed before apply, foreign ops)
 - `sync_diff_test.go`, `sync_apply_test.go`, `sync_schema_merge_test.go`, `sync_schema_fs_test.go` (Blueprint parse/sanitize/secret reject + sample-blog load), `sync_functions_test.go` (diff kinds + local fs round-trip)
 
 ## Related
