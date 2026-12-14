@@ -58,8 +58,8 @@ func TestDiscoverLocalPluginsReadsNestedGroups(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join(root, "hc-eps-payment-plugin"), "hc-eps-payment-plugin")
-	write(filepath.Join(root, "udbhabon-plugins", "hc-rosna-plugin"), "hc-rosna-plugin")
+	write(filepath.Join(root, "hc-auth-plugin"), "hc-auth-plugin")
+	write(filepath.Join(root, "custom-plugins", "hc-sample-plugin"), "hc-sample-plugin")
 	rows, err := discoverLocalPlugins([]string{root})
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestDiscoverLocalPluginsReadsNestedGroups(t *testing.T) {
 	for _, row := range rows {
 		got[row.Name] = true
 	}
-	if !got["hc-eps-payment-plugin"] || !got["hc-rosna-plugin"] {
+	if !got["hc-auth-plugin"] || !got["hc-sample-plugin"] {
 		t.Fatalf("rows %+v", rows)
 	}
 }

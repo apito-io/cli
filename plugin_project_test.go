@@ -18,22 +18,22 @@ func TestUpsertProjectPluginSendsEnable(t *testing.T) {
 		if r.URL.Path != "/system/graphql" {
 			t.Fatalf("path %s", r.URL.Path)
 		}
-		if r.Header.Get("X-Apito-Project-Id") != "suchok_wb8ed" {
+		if r.Header.Get("X-Apito-Project-Id") != "proj_demo1" {
 			t.Fatalf("project header %q", r.Header.Get("X-Apito-Project-Id"))
 		}
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &got)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":{"upsertPlugin":{"id":"hc-eps-payment-plugin","enable":true}}}`))
+		_, _ = w.Write([]byte(`{"data":{"upsertPlugin":{"id":"hc-sample-plugin","enable":true}}}`))
 	}))
 	defer srv.Close()
 
-	client := newSystemClient(srv.URL, "apt_test", 5).WithProject("suchok_wb8ed")
-	row, err := upsertProjectPlugin(client, "hc-eps-payment-plugin", true)
+	client := newSystemClient(srv.URL, "apt_test", 5).WithProject("proj_demo1")
+	row, err := upsertProjectPlugin(client, "hc-sample-plugin", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !row.Enable || row.ID != "hc-eps-payment-plugin" {
+	if !row.Enable || row.ID != "hc-sample-plugin" {
 		t.Fatalf("row %+v", row)
 	}
 	if !strings.Contains(got.Query, "upsertPlugin") {

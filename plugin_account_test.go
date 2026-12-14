@@ -146,14 +146,14 @@ func TestBuildPluginStatusRows(t *testing.T) {
 }
 
 func TestDeployConfirmTargetUsesDestinationAccount(t *testing.T) {
-	account, info := deployConfirmTarget("udb-local", "udbhabon")
-	if account != "udbhabon" {
+	account, info := deployConfirmTarget("local-dev", "production")
+	if account != "production" {
 		t.Fatalf("account = %q", account)
 	}
 	if strings.Contains(account, "->") {
 		t.Fatalf("confirmation account must be one account, got %q", account)
 	}
-	if len(info) != 2 || info[0] != "From: udb-local" || info[1] != "To: udbhabon" {
+	if len(info) != 2 || info[0] != "From: local-dev" || info[1] != "To: production" {
 		t.Fatalf("info = %#v", info)
 	}
 }

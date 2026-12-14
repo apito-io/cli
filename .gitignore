@@ -11,5 +11,12 @@ config.yml
 apito-cli
 apito-build
 
-# env files tracked for single-dev monorepo setup (do not re-ignore .env / .env.local)
-.env.*.local
+# Local config and secrets stay off the public tree.
+.env
+.env.*
+!.env.example
+
+# Agent notes stay off the public tree.
+.cursor/
+.knowledge/
+.memory/

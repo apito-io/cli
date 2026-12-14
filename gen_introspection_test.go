@@ -20,7 +20,7 @@ func TestFetchIntrospectionUsesAccountOnSecuredGraphQL(t *testing.T) {
 			if r.Header.Get("X-Apito-Project-Id") != "" || r.Header.Get("X-Apito-Tenant-ID") != "" {
 				t.Errorf("project list pinned project=%q tenant=%q", r.Header.Get("X-Apito-Project-Id"), r.Header.Get("X-Apito-Tenant-ID"))
 			}
-			_, _ = w.Write([]byte(`{"data":{"listProjects":[{"id":"suchok_wb8ed","name":"Suchok"}]}}`))
+			_, _ = w.Write([]byte(`{"data":{"listProjects":[{"id":"proj_demo1","name":"Demo"}]}}`))
 			return
 		}
 		sawPath = r.URL.Path
@@ -33,9 +33,9 @@ func TestFetchIntrospectionUsesAccountOnSecuredGraphQL(t *testing.T) {
 	defer srv.Close()
 
 	ctx := commandContext{
-		ProjectID: "suchok_wb8ed",
+		ProjectID: "proj_demo1",
 		TenantID:  "tenant_1",
-		Client:    newSystemClient(srv.URL, "apt_testtoken", 5).WithProject("suchok_wb8ed").WithTenant("tenant_1"),
+		Client:    newSystemClient(srv.URL, "apt_testtoken", 5).WithProject("proj_demo1").WithTenant("tenant_1"),
 	}
 	raw, err := fetchIntrospection(ctx)
 	if err != nil {
@@ -47,7 +47,7 @@ func TestFetchIntrospectionUsesAccountOnSecuredGraphQL(t *testing.T) {
 	if sawAuth != "Bearer apt_testtoken" {
 		t.Fatalf("auth = %s", sawAuth)
 	}
-	if sawProject != "suchok_wb8ed" || sawTenant != "tenant_1" {
+	if sawProject != "proj_demo1" || sawTenant != "tenant_1" {
 		t.Fatalf("project=%s tenant=%s", sawProject, sawTenant)
 	}
 	if bytes.Contains(sawBody, []byte("generateTenantToken")) || bytes.Contains(sawBody, []byte("ak_")) {
@@ -104,10 +104,10 @@ func TestFetchIntrospectionRejectsAProjectTheAccountCannotOpen(t *testing.T) {
 	defer srv.Close()
 	_, err := fetchIntrospection(commandContext{
 		Name:      "local",
-		ProjectID: "rosna_v2_jpn6o",
-		Client:    newSystemClient(srv.URL, "apt_testtoken", 5).WithProject("rosna_v2_jpn6o"),
+		ProjectID: "proj_other",
+		Client:    newSystemClient(srv.URL, "apt_testtoken", 5).WithProject("proj_other"),
 	})
-	if err == nil || !strings.Contains(err.Error(), "account local does not include project rosna_v2_jpn6o") {
+	if err == nil || !strings.Contains(err.Error(), "account local does not include project proj_other") {
 		t.Fatalf("mismatch: %v", err)
 	}
 	if !listed {

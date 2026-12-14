@@ -688,8 +688,8 @@ apito plugin <command> [options]
 apito plugin add hc-auth-plugin
 
 # Add plugin from GitHub URL
-apito plugin add https://github.com/udhvabon/hc-prottoy-plugin
-apito plugin add https://github.com/udhvabon/hc-prottoy-plugin.git
+apito plugin add https://github.com/apito-io/hc-auth-plugin
+apito plugin add https://github.com/apito-io/hc-auth-plugin.git
 
 # Add with account and replace existing deployment
 apito plugin add hc-auth-plugin --account production --replace
@@ -767,9 +767,9 @@ apito plugin deploy --account staging
 apito plugin deploy -a production
 
 # Force deploy (delete existing before deploy)
-apito plugin deploy -a udbhabon --force
-apito plugin deploy -a udbhabon -f
-apito plugin deploy -a udbhabon --replace
+apito plugin deploy -a staging --force
+apito plugin deploy -a staging -f
+apito plugin deploy -a staging --replace
 
 # Update existing plugin (requires confirmation)
 apito plugin update hc-file-processor

@@ -59,7 +59,7 @@ func statusCounts(results []SyncTaskResult) map[taskStatus]int {
 	return out
 }
 
-// The Shilpo run: another client staged warehouse fields mid-sync. The CLI must stop at the
+// Another client staged warehouse fields mid-sync. The CLI must stop at the
 // first collision instead of failing 33 fields and mixing two sources.
 func TestRunSyncTasks_stopsWhenAnotherClientStagedTheField(t *testing.T) {
 	tasks := buildSyncTasks([]SchemaChange{
@@ -158,7 +158,7 @@ func TestRunSyncTasks_ctrlCStopsAfterChangeInFlight(t *testing.T) {
 		t.Fatalf("counts = %v", c)
 	}
 
-	err := summarizeSyncResults(SyncEndpoints{ToAccount: "udbhabon"}, results, reason, 0)
+	err := summarizeSyncResults(SyncEndpoints{ToAccount: "staging"}, results, reason, 0)
 	if err == nil || !strings.Contains(err.Error(), "stopped after 2 of 4") {
 		t.Fatalf("summary err = %v", err)
 	}

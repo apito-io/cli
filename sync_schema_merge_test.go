@@ -58,7 +58,7 @@ func TestIsIdempotentDraftError(t *testing.T) {
 }
 
 func TestIsSchemaApplyTimeout(t *testing.T) {
-	err := fmt.Errorf(`Post "https://engine.udbhabon.com/system/graphql": context deadline exceeded (Client.Timeout exceeded while awaiting headers)`)
+	err := fmt.Errorf(`Post "https://api.example.com/system/graphql": context deadline exceeded (Client.Timeout exceeded while awaiting headers)`)
 	if !isSchemaApplyTimeout(err) {
 		t.Fatal("expected schema apply timeout")
 	}

@@ -176,7 +176,7 @@ func TestFieldSyncKey_DisambiguatesNestedIdentifiers(t *testing.T) {
 }
 
 func TestComputeSchemaDiff_NoFalseUpdatesForReusedNestedIdentifiers(t *testing.T) {
-	// Mirrors Rosna: root price + sizes.price; stock_add/_minus share _id/quantity.
+	// Root price + sizes.price; stock_add/_minus share _id/quantity.
 	mk := func(name string) SyncModel {
 		return SyncModel{
 			Name: name,
@@ -397,7 +397,7 @@ func TestFlattenModelFields_Depth2RepeatedAndObject(t *testing.T) {
 	}
 }
 
-func TestComputeSchemaDiff_Depth2NestedAddsProtivaExam(t *testing.T) {
+func TestComputeSchemaDiff_Depth2NestedAdds(t *testing.T) {
 	// Local has details children; prod has empty nested repeated — the bug CLI missed.
 	source := []SyncModel{{
 		Name: "exam",

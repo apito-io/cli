@@ -9,7 +9,7 @@ import (
 )
 
 // Live probe against local Studio engine. Skips unless APITO_LIVE=1.
-// Expects ~/.apito account "local" and project protiva_xtg4d (override via env).
+// Expects ~/.apito account "local" and APITO_LIVE_PROJECT (or "demo_project").
 func TestLiveProjectModelsInfo_NestedExamRoutineDetails(t *testing.T) {
 	if os.Getenv("APITO_LIVE") != "1" {
 		t.Skip("set APITO_LIVE=1 to hit local engine")
@@ -41,7 +41,7 @@ func TestLiveProjectModelsInfo_NestedExamRoutineDetails(t *testing.T) {
 	}
 	projectID := os.Getenv("APITO_LIVE_PROJECT")
 	if projectID == "" {
-		projectID = "protiva_xtg4d"
+		projectID = "demo_project"
 	}
 	serverURL := acc.ServerURL
 	if v := os.Getenv("APITO_LIVE_URL"); v != "" {

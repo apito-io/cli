@@ -286,7 +286,7 @@ func runSyncTasks(
 
 // runSyncTasksWith applies tasks in order. It returns every task's result (unsent ones marked
 // "not attempted") and a stop reason when the run ended early: Ctrl-C, or another client
-// changing the destination draft mid-run (incident 2026-12-04, Shilpo).
+// changing the destination draft mid-run.
 func runSyncTasksWith(
 	runner syncTaskRunner,
 	endpoints SyncEndpoints,

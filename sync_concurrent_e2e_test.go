@@ -143,7 +143,7 @@ func TestSchemaSyncE2E_cleanRun(t *testing.T) {
 	}
 }
 
-// Another client stages warehouse.phone while the sync runs (the Shilpo pattern). The sync must
+// Another client stages warehouse.phone while the sync runs. The sync must
 // stop at the collision and send nothing after it.
 func TestSchemaSyncE2E_secondWriterMidRunStops(t *testing.T) {
 	e := newFakeDraftEngine()

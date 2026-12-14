@@ -14,13 +14,13 @@ func TestIsLocalServerURL(t *testing.T) {
 			t.Fatalf("expected local: %s", u)
 		}
 	}
-	if isLocalServerURL("https://studio.protiva.app") {
+	if isLocalServerURL("https://studio.example.com") {
 		t.Fatal("studio should not be local")
 	}
-	if !isDumpPush("http://localhost:5050", "https://studio.protiva.app") {
+	if !isDumpPush("http://localhost:5050", "https://studio.example.com") {
 		t.Fatal("remote dest is a push")
 	}
-	if isDumpPush("https://studio.protiva.app", "http://localhost:5050") {
+	if isDumpPush("https://studio.example.com", "http://localhost:5050") {
 		t.Fatal("local dest is a pull")
 	}
 }
