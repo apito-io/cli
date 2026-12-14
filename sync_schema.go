@@ -2,7 +2,10 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 )
 
 func runSchemaSync(fromClient, toClient *SyncGraphQLClient, endpoints SyncEndpoints, dryRun, autoYes, includeDeletes bool) error {
@@ -41,8 +44,8 @@ func runSchemaSyncFromModels(sourceModels []SyncModel, toClient *SyncGraphQLClie
 
 	wantDeletes := includeDeletes
 	if len(deleteChanges) > 0 && !includeDeletes {
-		if autoYes {
-			// --yes never applies destructive deletes unless --include-deletes is set.
+		if autoYes || dryRun {
+			// --yes and --dry-run never prompt or include destructive deletes unless --include-deletes is set.
 			print_warning(fmt.Sprintf(
 				"Found %d destination-only field(s) that would be deleted; skipped (pass --include-deletes to include).",
 				len(deleteChanges),
@@ -91,7 +94,7 @@ func runSchemaSyncFromModels(sourceModels []SyncModel, toClient *SyncGraphQLClie
 	printSchemaSyncPlan(endpoints, diffs, &destCtx)
 	print_status(fmt.Sprintf("Found %d change(s) across %d model(s).", len(allChanges), len(diffs)))
 
-	selected, err := selectSchemaChanges(allChanges, autoYes)
+	selected, err := selectSchemaChanges(allChanges, autoYes || dryRun)
 	if err != nil {
 		return err
 	}
@@ -141,8 +144,59 @@ func runSchemaSyncFromModels(sourceModels []SyncModel, toClient *SyncGraphQLClie
 	if err := preflightNestedAddOrder(selectedFromTasks(tasks)); err != nil {
 		return err
 	}
-	results := runSyncTasks(toClient, endpoints, tasks, srcMap, effectiveModelNames(destCtx.Effective))
-	return summarizeSyncResults(endpoints, results)
+
+	// The plan is a diff against the destination draft as it was when loaded. If the draft moved
+	// since (another agent, the Console, a second sync), applying this plan would collide.
+	if destCtx.Status != nil {
+		if now, err := toClient.SchemaVersioningStatus(); err == nil {
+			if reason := draftChangedSincePlan(destCtx.Status, now); reason != "" {
+				print_error(reason + ".")
+				print_status("Nothing was sent. Make sure nothing else is staging into this project, then re-run apito sync.")
+				return fmt.Errorf("destination draft changed before apply: %s", reason)
+			}
+		}
+	}
+
+	stop, release := interruptStopper()
+	results, stopReason := runSyncTasks(toClient, endpoints, tasks, srcMap, effectiveModelNames(destCtx.Effective), syncRunOptions{Stop: stop})
+	release()
+
+	foreign := 0
+	if destCtx.Status != nil {
+		if now, err := toClient.SchemaVersioningStatus(); err == nil {
+			foreign = foreignDraftOps(destCtx.Status, now, results)
+		}
+	}
+	return summarizeSyncResults(endpoints, results, stopReason, foreign)
+}
+
+// interruptStopper turns the first Ctrl-C during apply into a graceful stop (finish the change
+// in flight, send nothing more, print the summary). A second Ctrl-C quits at once.
+func interruptStopper() (<-chan struct{}, func()) {
+	stop := make(chan struct{})
+	sigs := make(chan os.Signal, 2)
+	signal.Notify(sigs, os.Interrupt, syscall.SIGTERM)
+	done := make(chan struct{})
+	go func() {
+		select {
+		case <-sigs:
+			close(stop)
+			fmt.Println()
+			print_warning("Stopping after the change in flight. Nothing more will be sent; the summary follows. Press Ctrl-C again to quit now.")
+		case <-done:
+			return
+		}
+		select {
+		case <-sigs:
+			print_error("Quit before the summary. The destination draft is incomplete: check it in Console before publishing.")
+			os.Exit(130)
+		case <-done:
+		}
+	}()
+	return stop, func() {
+		signal.Stop(sigs)
+		close(done)
+	}
 }
 
 func selectedFromTasks(tasks []SyncTask) []SchemaChange {

@@ -1,5 +1,10 @@
 # CLI — Handoff
 
+## Phase 1 fixes (2026-12-14)
+
+- **Done:** Default `--role api` (`key_cmd.go`), prompt-free `--dry-run` (`sync_{schema,content,functions}.go`), hidden `backup`/`restore` (`cloud_cmd.go`), cleaned `README.md`, added `phase1_cli_fixes_test.go`, verified macOS build + `install.sh` retry fallback.
+- **Not done:** Decide whether pre-existing `sync_apply.go`/`sync_schema.go` WIP goes into `v0.5.12`, then commit/tag/push. Ask before `./command.sh save`.
+
 ## Plugin push version first (2026-11-09)
 
 - **Done:** Version prompt before the commit message. Exact version is released. Same or older versions are rejected. Existing plugin edits are committed with that message.

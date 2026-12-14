@@ -10,13 +10,9 @@ apito account list|select|test|remove
 apito project list|open
 apito key project list|create|revoke
 apito gen --language typescript|go --framework astro|react|none
-apito tenant list|create
-apito client invite|status
 ```
 
-`apito gen` writes TypeScript/TSX or Go. It does not emit plain JavaScript or Python. `--framework none` writes types and an SDK without React Query hooks. Generated files and `.apito-gen-manifest.json` do not contain tokens. `apito client` is a Cloud engagement and is separate.
-
-The contract is [`.knowledge/features/cli-contract.md`](.knowledge/features/cli-contract.md).
+`apito gen` writes TypeScript/TSX or Go. It does not emit plain JavaScript or Python. `--framework none` writes types and an SDK without React Query hooks. Generated files and `.apito-gen-manifest.json` do not contain tokens.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/apito-io/engine/main/docs/cover-photo.png" alt="Apito Logo" />

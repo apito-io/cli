@@ -21,7 +21,7 @@ func runContentSync(fromClient, toClient *SyncGraphQLClient, fromProject, toProj
 	}
 
 	var selectedNames []string
-	if autoYes {
+	if autoYes || dryRun {
 		for _, m := range userModels {
 			selectedNames = append(selectedNames, m.Name)
 		}

@@ -1,5 +1,11 @@
 # cli — AI Changelog
 
+## 2026-12-14 — Phase 1 key defaults, non-TTY dry-run, hidden cloud stubs, and README cleanup
+
+- **Changed:** Changed `apito key project create` default `--role` to `"api"`; skipped interactive prompts during `--dry-run` across schema/content/function sync; set `Hidden: true` on `backupCmd` and `restoreCmd`; removed `tenant`/`client`/`.knowledge` lines from `README.md`; added `phase1_cli_fixes_test.go`.
+- **Why:** Fix first-run key creation (`N3`), non-TTY `sync --dry-run` EOF exit 1 (`T15`), and hidden stub commands (`T22`/`T29`).
+- **Affected:** `key_cmd.go`, `sync_schema.go`, `sync_content.go`, `sync_functions.go`, `cloud_cmd.go`, `README.md`, `phase1_cli_fixes_test.go`. `go test -count=1 ./...` passed. Uncommitted.
+
 ## 2026-11-09 — plugin push asks for the version first
 
 - **Changed:** The interactive push fills the next patch, lets you edit it, then asks for the commit message. The flag command still bumps by kind. A dirty plugin directory is included in that commit.

@@ -70,7 +70,7 @@ func runFunctionSyncEndpoints(from, to functionEndpoint, deploy, includeSecrets,
 
 	printFunctionSyncPlan(from, to, changes, deploy)
 
-	selected, err := selectFunctionChanges(changes, autoYes)
+	selected, err := selectFunctionChanges(changes, autoYes || dryRun)
 	if err != nil {
 		return err
 	}

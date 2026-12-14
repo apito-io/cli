@@ -1,5 +1,9 @@
 # CLI — Current
 
+## Now (2026-12-14) — Phase 1 onboarding, --dry-run, and help fixes
+
+`key_cmd.go` defaults `--role` to `"api"` (with `--duration 8760h`); `sync_schema.go`, `sync_content.go`, and `sync_functions.go` skip interactive `survey` prompts in `--dry-run` mode so non-TTY runs exit 0; `cloud_cmd.go` sets `Hidden: true` on `backup` and `restore`; `README.md` drops unshipped `tenant`/`client` lines and dead `.knowledge` link. `go test -count=1 ./...` and macOS binary build/help check pass; `install.sh` retry+redirect fallback exercised. Note pre-existing uncommitted `sync_apply.go`/`sync_schema.go` WIP in tree. Ask before commit/tag/push/`./command.sh save`.
+
 ## Now (2026-11-09) — plugin push version first
 
 Interactive `apito plugin` → push shows `Version` with the next patch filled in (`0.1.0` → `0.1.1`). Enter keeps it. A newer `major.minor.patch` replaces it. The commit message is next. That version is written to `config.yml` and `sdk.Init`, then committed, tagged, and pushed. `plugin push -m` still bumps by patch, `--minor`, or `--major`. Local `./cli` needs `go build -o cli .`. Uncommitted. Ask before `./command.sh save`.

@@ -246,26 +246,75 @@ func applySyncTask(client *SyncGraphQLClient, task SyncTask, srcMap map[string]S
 	}
 }
 
+// syncTaskRunner is the destination side of an apply run, split out so the loop is testable.
+type syncTaskRunner interface {
+	Apply(task SyncTask) error
+	DraftModels() ([]SyncModel, error)
+}
+
+type graphqlSyncTaskRunner struct {
+	client *SyncGraphQLClient
+	srcMap map[string]SyncModel
+}
+
+func (r graphqlSyncTaskRunner) Apply(task SyncTask) error {
+	return applySyncTask(r.client, task, r.srcMap)
+}
+
+func (r graphqlSyncTaskRunner) DraftModels() ([]SyncModel, error) {
+	return r.client.SchemaPreviewModels("draft")
+}
+
+// syncRunOptions controls an apply run. Stop is closed (Ctrl-C) to finish the change in flight
+// and send nothing more.
+type syncRunOptions struct {
+	Stop <-chan struct{}
+}
+
+const notAttemptedMessage = "not attempted"
+
 func runSyncTasks(
 	client *SyncGraphQLClient,
 	endpoints SyncEndpoints,
 	tasks []SyncTask,
 	srcMap map[string]SyncModel,
 	initialAvailable map[string]struct{},
-) []SyncTaskResult {
+	opts syncRunOptions,
+) ([]SyncTaskResult, string) {
+	return runSyncTasksWith(graphqlSyncTaskRunner{client: client, srcMap: srcMap}, endpoints, tasks, initialAvailable, opts)
+}
+
+// runSyncTasksWith applies tasks in order. It returns every task's result (unsent ones marked
+// "not attempted") and a stop reason when the run ended early: Ctrl-C, or another client
+// changing the destination draft mid-run (incident 2026-12-04, Shilpo).
+func runSyncTasksWith(
+	runner syncTaskRunner,
+	endpoints SyncEndpoints,
+	tasks []SyncTask,
+	initialAvailable map[string]struct{},
+	opts syncRunOptions,
+) ([]SyncTaskResult, string) {
 	fmt.Println()
 	fmt.Printf("  APPLYING → %s (%s)\n", endpoints.ToAccount, endpoints.ToURL)
 	fmt.Println("  ───────────────────────────────────────────────────────────────")
 
 	results := make([]SyncTaskResult, len(tasks))
+	for i, task := range tasks {
+		results[i] = SyncTaskResult{Task: task, Status: taskPending, Message: notAttemptedMessage}
+	}
 	available := make(map[string]struct{}, len(initialAvailable))
 	for k, v := range initialAvailable {
 		available[k] = v
 	}
 	blocked := make(map[string]struct{})
 	var deferredSyncCount int
+	stopReason := ""
 
 	for i, task := range tasks {
+		if stopRequested(opts.Stop) {
+			stopReason = "stopped by Ctrl-C"
+			break
+		}
 		num := i + 1
 		total := len(tasks)
 		fmt.Printf("  [~] %d/%d  %s\n", num, total, formatSchemaChangeShort(task.Change))
@@ -280,7 +329,7 @@ func runSyncTasks(
 			continue
 		}
 
-		err := applySyncTask(client, task, srcMap)
+		err := runner.Apply(task)
 		if stageMsg := draftStageSuccessMessage(err); stageMsg != "" {
 			result.Status = taskPassed
 			result.Message = stageMsg
@@ -298,8 +347,17 @@ func runSyncTasks(
 			if task.Change.Kind == ChangeAddModel {
 				blocked[strings.ToLower(task.Change.Model)] = struct{}{}
 			}
-			fmt.Printf("  %s %d/%d  %s — %s\n", Red+"[✗]"+Reset, num, total, formatSchemaChangeShort(task.Change), err.Error())
+			// The plan was diffed against live + draft, so a field that is now really in the draft
+			// was staged by someone else after planning. Stop instead of mixing two sources.
+			if reason := concurrentDraftChange(runner, task, err); reason != "" {
+				result.Message = err.Error() + " — added by another client after this sync was planned"
+				stopReason = reason
+			}
+			fmt.Printf("  %s %d/%d  %s — %s\n", Red+"[✗]"+Reset, num, total, formatSchemaChangeShort(task.Change), result.Message)
 			results[i] = result
+			if stopReason != "" {
+				break
+			}
 			continue
 		}
 
@@ -316,7 +374,108 @@ func runSyncTasks(
 			deferredSyncCount,
 		))
 	}
-	return results
+	return results, stopReason
+}
+
+func stopRequested(stop <-chan struct{}) bool {
+	if stop == nil {
+		return false
+	}
+	select {
+	case <-stop:
+		return true
+	default:
+		return false
+	}
+}
+
+func isFieldAlreadyInDraftError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "a field with identifier") && strings.Contains(msg, "already exists in draft")
+}
+
+// concurrentDraftChange returns a stop reason when an add_field was refused because the field is
+// really in the destination draft now. If the draft does not hold the field at that path, the
+// error is the engine's nested-parent false positive and the run continues as before.
+func concurrentDraftChange(runner syncTaskRunner, task SyncTask, err error) string {
+	ch := task.Change
+	if ch.Kind != ChangeAddField || ch.Field == nil || !isFieldAlreadyInDraftError(err) {
+		return ""
+	}
+	draft, derr := runner.DraftModels()
+	if derr != nil {
+		return ""
+	}
+	path := fieldSyncKey(*ch.Field)
+	if !draftHasFieldPath(draft, ch.Model, path) {
+		return ""
+	}
+	return fmt.Sprintf(
+		"the destination draft changed during the sync: field %q on %q was staged by another client (an agent, the Console, or another apito sync) after this plan was built. Stopped so the draft does not mix two sources",
+		path, ch.Model,
+	)
+}
+
+func draftHasFieldPath(models []SyncModel, modelName, path string) bool {
+	path = strings.ToLower(strings.TrimSpace(path))
+	for _, m := range models {
+		if !strings.EqualFold(strings.TrimSpace(m.Name), strings.TrimSpace(modelName)) {
+			continue
+		}
+		for _, f := range flattenModelFields(m) {
+			if fieldSyncKey(f) == path {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// draftChangedSincePlan compares the destination draft status the plan was built from with
+// the status right before applying (the confirm prompt can wait for minutes).
+func draftChangedSincePlan(planned, now *SchemaVersioningStatus) string {
+	if planned == nil || now == nil || !planned.Enabled {
+		return ""
+	}
+	switch {
+	case planned.ChangesetID != now.ChangesetID:
+		return fmt.Sprintf("the destination draft was replaced since the plan was built (changeset %q → %q)", planned.ChangesetID, now.ChangesetID)
+	case planned.PendingOperations != now.PendingOperations:
+		return fmt.Sprintf("the destination draft changed since the plan was built (%d → %d pending change(s))", planned.PendingOperations, now.PendingOperations)
+	}
+	return ""
+}
+
+// draftOpsStagedUpperBound is the most draft operations this run can have added: one per passed
+// task. Soft successes may add none, so this only ever over-counts our own work.
+func draftOpsStagedUpperBound(results []SyncTaskResult) int {
+	n := 0
+	for _, r := range results {
+		if r.Status == taskPassed && !schemaChangeAppliesImmediately(r.Task.Change) {
+			n++
+		}
+	}
+	return n
+}
+
+// foreignDraftOps returns how many draft operations exist beyond this run's own work: proof that
+// another client staged into the same draft during the run.
+func foreignDraftOps(planned, now *SchemaVersioningStatus, results []SyncTaskResult) int {
+	if planned == nil || now == nil || !planned.Enabled {
+		return 0
+	}
+	base := planned.PendingOperations
+	if planned.ChangesetID != "" && now.ChangesetID != planned.ChangesetID {
+		base = 0
+	}
+	extra := now.PendingOperations - base - draftOpsStagedUpperBound(results)
+	if extra < 0 {
+		return 0
+	}
+	return extra
 }
 
 func skipReasonForTask(task SyncTask, available, blocked map[string]struct{}) string {
@@ -346,7 +505,7 @@ func markModelsAvailable(task SyncTask, available map[string]struct{}) {
 }
 
 func printSyncTaskSummary(results []SyncTaskResult) {
-	var passed, failed, skipped int
+	var passed, failed, skipped, notAttempted int
 	for _, r := range results {
 		switch r.Status {
 		case taskPassed:
@@ -355,6 +514,8 @@ func printSyncTaskSummary(results []SyncTaskResult) {
 			failed++
 		case taskSkipped:
 			skipped++
+		case taskPending:
+			notAttempted++
 		}
 	}
 
@@ -371,11 +532,11 @@ func printSyncTaskSummary(results []SyncTaskResult) {
 		fmt.Println()
 	}
 	fmt.Println()
-	print_status(fmt.Sprintf("Summary: %d passed, %d skipped, %d failed", passed, skipped, failed))
+	print_status(fmt.Sprintf("Summary: %d passed, %d skipped, %d failed, %d not attempted", passed, skipped, failed, notAttempted))
 }
 
-func summarizeSyncResults(endpoints SyncEndpoints, results []SyncTaskResult) error {
-	var passed, failed, skipped int
+func summarizeSyncResults(endpoints SyncEndpoints, results []SyncTaskResult, stopReason string, foreignOps int) error {
+	var passed, failed, skipped, notAttempted, relationsNotAttempted int
 	var firstFail *SyncTaskResult
 	for i := range results {
 		r := &results[i]
@@ -389,29 +550,54 @@ func summarizeSyncResults(endpoints SyncEndpoints, results []SyncTaskResult) err
 			}
 		case taskSkipped:
 			skipped++
+		case taskPending:
+			notAttempted++
+			if r.Task.Change.Kind == ChangeAddConnection || r.Task.Change.Kind == ChangeUpdateConnection {
+				relationsNotAttempted++
+			}
 		}
 	}
 
 	if passed > 0 {
 		print_success(fmt.Sprintf("Applied %d schema change(s) to %s (%s).", passed, endpoints.ToAccount, endpoints.ToURL))
 	}
-	if failed > 0 {
-		if firstFail != nil {
-			path := ""
-			if firstFail.Task.Change.Field != nil {
-				path = fieldSyncKey(*firstFail.Task.Change.Field)
-			}
-			print_error(fmt.Sprintf(
-				"First failure at %d/%d: %s path=%q — %s",
-				firstFail.Task.Index+1, len(results),
-				formatSchemaChangeShort(firstFail.Task.Change), path, firstFail.Message,
-			))
-			print_status("Safe next: fix ordering/schema, discard empty/corrupt draft in Console if needed, re-sync.")
+	if stopReason != "" {
+		print_error("Sync stopped early: " + stopReason + ".")
+	}
+	if foreignOps > 0 {
+		print_warning(fmt.Sprintf(
+			"The destination draft holds %d change(s) this run did not stage: another client (an agent, the Console, or another apito sync) staged into it at the same time. Review the draft before publishing.",
+			foreignOps,
+		))
+	}
+	if notAttempted > 0 {
+		msg := fmt.Sprintf("%d change(s) were never sent", notAttempted)
+		if relationsNotAttempted > 0 {
+			msg += fmt.Sprintf(", including %d relation(s)", relationsNotAttempted)
 		}
+		print_warning(msg + ". The destination draft is incomplete: do not publish it. Make sure nothing else is staging, then re-run apito sync (it plans from the current draft and sends only what is missing).")
+	}
+	if failed > 0 && firstFail != nil {
+		path := ""
+		if firstFail.Task.Change.Field != nil {
+			path = fieldSyncKey(*firstFail.Task.Change.Field)
+		}
+		print_error(fmt.Sprintf(
+			"First failure at %d/%d: %s path=%q — %s",
+			firstFail.Task.Index+1, len(results),
+			formatSchemaChangeShort(firstFail.Task.Change), path, firstFail.Message,
+		))
+		print_status("Safe next: fix ordering/schema, discard empty/corrupt draft in Console if needed, re-sync.")
+	}
+
+	switch {
+	case stopReason != "":
+		printPostApplyReminder(results)
+		return fmt.Errorf("schema sync to %s (%s) stopped after %d of %d change(s): %s", endpoints.ToAccount, endpoints.ToURL, len(results)-notAttempted, len(results), stopReason)
+	case failed > 0:
 		printPostApplyReminder(results)
 		return fmt.Errorf("%d schema task(s) failed on %s (%s)", failed, endpoints.ToAccount, endpoints.ToURL)
-	}
-	if passed == 0 {
+	case passed == 0:
 		print_warning("No schema changes were applied.")
 		return nil
 	}

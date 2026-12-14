@@ -68,9 +68,10 @@ var clientStatusCmd = &cobra.Command{
 }
 
 var backupCmd = &cobra.Command{
-	Use:   "backup",
-	Short: "Managed Cloud backups",
-	Long:  `Requires a managed Cloud backup capability. Self-hosted engines do not expose this command's API.`,
+	Use:    "backup",
+	Short:  "Managed Cloud backups",
+	Hidden: true,
+	Long:   `Requires a managed Cloud backup capability. Self-hosted engines do not expose this command's API.`,
 }
 
 var backupListCmd = &cobra.Command{
@@ -117,8 +118,9 @@ var backupRunCmd = &cobra.Command{
 }
 
 var restoreCmd = &cobra.Command{
-	Use:   "restore",
-	Short: "Preview and apply a managed Cloud restore",
+	Use:    "restore",
+	Short:  "Preview and apply a managed Cloud restore",
+	Hidden: true,
 }
 
 var restorePreviewCmd = &cobra.Command{

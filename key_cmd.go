@@ -66,7 +66,7 @@ var keyProjectCreateCmd = &cobra.Command{
 		}
 		role := keyRole
 		if role == "" {
-			role = "admin"
+			role = "api"
 		}
 		duration := keyDuration
 		if duration == "" {
@@ -180,8 +180,8 @@ func requireProjectClient(capName, feature string) (commandContext, error) {
 
 func initKeyFlags() {
 	keyProjectCreateCmd.Flags().StringVar(&keyName, "name", "", "Key name")
-	keyProjectCreateCmd.Flags().StringVar(&keyRole, "role", "admin", "Project role")
-	keyProjectCreateCmd.Flags().StringVar(&keyDuration, "duration", "8760h", "Key duration")
+	keyProjectCreateCmd.Flags().StringVar(&keyRole, "role", "api", "Project role (non-admin)")
+	keyProjectCreateCmd.Flags().StringVar(&keyDuration, "duration", "8760h", "Key duration (8760h, 365d, YYYY-MM-DD, or never)")
 	keyProjectCreateCmd.Flags().BoolVar(&flagDryRun, "dry-run", false, "Print the action without calling the server")
 	keyProjectCreateCmd.Flags().StringVar(&keyEnvFile, "env-file", "", "Write the new ak_ secret to this file after --yes")
 	keyProjectCreateCmd.Flags().BoolVar(&flagYes, "yes", false, "Confirm writing the new secret to --env-file")
