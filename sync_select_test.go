@@ -7,8 +7,8 @@ import (
 )
 
 func TestValidateSelectedProjectAccess_ok(t *testing.T) {
-	selected := SyncProject{ID: "kisti_jagt9", Name: "Kisti", ProjectType: "saas"}
-	current := &SyncProject{ID: "kisti_jagt9", Name: "Kisti", ProjectType: "saas", PerTenantSeparateDatabase: false}
+	selected := SyncProject{ID: "demo_jagt9", Name: "Acme", ProjectType: "saas"}
+	current := &SyncProject{ID: "demo_jagt9", Name: "Acme", ProjectType: "saas", PerTenantSeparateDatabase: false}
 
 	got, err := validateSelectedProjectAccess("destination", selected, current, nil)
 	if err != nil {
@@ -20,7 +20,7 @@ func TestValidateSelectedProjectAccess_ok(t *testing.T) {
 }
 
 func TestValidateSelectedProjectAccess_tokenScopeMismatch(t *testing.T) {
-	selected := SyncProject{ID: "kisti_jagt9", Name: "Kisti", ProjectType: "saas"}
+	selected := SyncProject{ID: "demo_jagt9", Name: "Acme", ProjectType: "saas"}
 	current := &SyncProject{ID: "ecommerce_abcdef", Name: "Ecommerce", ProjectType: "general"}
 
 	_, err := validateSelectedProjectAccess("destination", selected, current, nil)
@@ -30,7 +30,7 @@ func TestValidateSelectedProjectAccess_tokenScopeMismatch(t *testing.T) {
 	msg := err.Error()
 	for _, want := range []string{
 		"does not include project",
-		"kisti_jagt9",
+		"demo_jagt9",
 		"ecommerce_abcdef",
 		"project_ids",
 	} {
@@ -41,7 +41,7 @@ func TestValidateSelectedProjectAccess_tokenScopeMismatch(t *testing.T) {
 }
 
 func TestValidateSelectedProjectAccess_currentProjectError(t *testing.T) {
-	selected := SyncProject{ID: "kisti_jagt9", Name: "Kisti"}
+	selected := SyncProject{ID: "demo_jagt9", Name: "Acme"}
 
 	_, err := validateSelectedProjectAccess("destination", selected, nil, errors.New("graphql errors: forbidden"))
 	if err == nil {

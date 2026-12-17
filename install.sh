@@ -430,6 +430,13 @@ main() {
         echo
         print_success "🎉 Installation completed! You can now use 'apito' command."
         note_install "$os" "$arch" "$latest_tag"
+    elif [ -x "$local_bin_dir/apito" ]; then
+        print_success "Apito CLI installed successfully!"
+        print_success "Location: $local_bin_dir/apito"
+        echo
+        print_warning "The binary was installed but not found in PATH."
+        print_warning "Please restart your terminal or run: export PATH=\"$local_bin_dir:\$PATH\""
+        note_install "$os" "$arch" "$latest_tag"
     else
         print_error "Installation verification failed!"
         print_warning "The binary was installed but not found in PATH."
