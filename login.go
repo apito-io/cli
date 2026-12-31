@@ -198,6 +198,12 @@ func loginBrowser(name, server, kind string) error {
 }
 
 func completeBrowserLogin(server, kind, accountName string) (browserLoginResult, error) {
+	return completeBrowserLoginScoped(server, kind, accountName, nil)
+}
+
+// completeBrowserLoginScoped runs the device login. A non-nil scope prefills the
+// approval page with the access a command asked for; the user still approves it.
+func completeBrowserLoginScoped(server, kind, accountName string, scope *deviceAccessScope) (browserLoginResult, error) {
 	server = strings.TrimSuffix(strings.TrimSpace(server), "/")
 	client := newSystemClient(server, "", 30)
 	var started struct {
@@ -217,9 +223,15 @@ func completeBrowserLogin(server, kind, accountName string) (browserLoginResult,
 	case "custom":
 		page = customConsoleLoginPage(server, started.DeviceCode, started.UserCode)
 	}
+	if scope != nil && strings.TrimSpace(scope.ConsoleURL) != "" && kind != "local" {
+		// The account already knows where its console is; the engine URL may
+		// not serve the console (Studio puts it under /admin).
+		page = customConsoleLoginPage(scope.ConsoleURL, started.DeviceCode, started.UserCode)
+	}
 	if started.DeviceCode == "" || page == "" {
 		return browserLoginResult{}, fmt.Errorf("browser login did not return a device code")
 	}
+	page = scope.applyTo(page)
 	fmt.Fprintf(os.Stderr, "Open %s\nCode: %s\n", page, started.UserCode)
 	if err := loginOpen(page); err != nil {
 		fmt.Fprintf(os.Stderr, "Could not open a browser. Open the URL above.\n")

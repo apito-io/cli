@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.15
+
+- When an account's access token is missing a permission a command needs, the CLI no longer just fails. It offers to grant it in the browser, check again, or exit. The browser opens the approval page with the token's current permissions plus the missing one already ticked. The CLI waits, stores the new token on the same account (the default account does not change), checks it again and continues. `apito migrate` checks both accounts before the tenant step, for example `tenants.read` on a SaaS destination. Without a terminal, or with `--yes`, it prints what is missing and `apito login <account>`.
+- The approval page opens on the account's saved console URL when there is one.
+- CI builds with Go 1.27.
+
 ## v0.5.10
 
 - Removed `apito mcp serve` and the bundled Node MCP runtime. The engine serves MCP over HTTP at `<server>/mcp`; `apito mcp connect` and `apito mcp config` write a URL-only client config. Old configs that still launch `serve` get a message pointing at `apito mcp connect`. This also removes the stdio bridge that only understood `Content-Length` framing (MCP bug 20).

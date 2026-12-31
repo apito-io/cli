@@ -107,9 +107,19 @@ func runDumpCommand(cmd *cobra.Command, args []string) error {
 	fromClient := fromBase.WithProject(fromProject.ID)
 	toClient := toBase.WithProject(toProject.ID)
 
+	need := dumpRequiredCapabilities(profile)
+	fromGap := accessGap{Side: "FROM", Account: fromName, ProjectID: fromProject.ID, Reason: "apito migrate", Need: need}
+	toGap := accessGap{Side: "TO", Account: toName, ProjectID: toProject.ID, Reason: "apito migrate", Need: need}
+	if err := ensureAccountAccess(&fromClient.SystemClient, fromGap); err != nil {
+		return err
+	}
+	if err := ensureAccountAccess(&toClient.SystemClient, toGap); err != nil {
+		return err
+	}
+
 	var srcTenant, destTenant *SyncTenant
 	if profile == "saas-per-tenant" {
-		srcTenant, destTenant, err = resolveDumpTenants(fromClient, toClient, fromProject, toProject)
+		srcTenant, destTenant, err = resolveDumpTenants(fromClient, toClient, fromProject, toProject, fromGap, toGap)
 		if err != nil {
 			return err
 		}
@@ -181,7 +191,17 @@ func dumpPhysicalLabel(profile string, tenant *SyncTenant) string {
 	return "project DB"
 }
 
-func resolveDumpTenants(fromClient, toClient *SyncGraphQLClient, fromProject, toProject SyncProject) (*SyncTenant, *SyncTenant, error) {
+// dumpRequiredCapabilities is what an apt_ token needs on each side of apito
+// migrate. The dump endpoints themselves also require a super admin.
+func dumpRequiredCapabilities(profile string) []string {
+	need := []string{"projects.read"}
+	if profile == "saas-per-tenant" {
+		need = append(need, "tenants.read")
+	}
+	return need
+}
+
+func resolveDumpTenants(fromClient, toClient *SyncGraphQLClient, fromProject, toProject SyncProject, fromGap, toGap accessGap) (*SyncTenant, *SyncTenant, error) {
 	domain := strings.TrimSpace(dumpTenantDomain)
 	if domain == "" && dumpYes {
 		return nil, nil, fmt.Errorf("saas-per-tenant dump with --yes requires --tenant-domain")
@@ -197,13 +217,18 @@ func resolveDumpTenants(fromClient, toClient *SyncGraphQLClient, fromProject, to
 		return nil, nil, fmt.Errorf("tenant domain required for saas-per-tenant dump")
 	}
 
-	src, err := lookupDumpTenant(fromClient, fromProject.ID, domain, "FROM")
-	if err != nil {
+	var src, dst *SyncTenant
+	if err := withAccessRecovery(&fromClient.SystemClient, fromGap, func() (lerr error) {
+		src, lerr = lookupDumpTenant(fromClient, fromProject.ID, domain, "FROM")
+		return lerr
+	}); err != nil {
 		return nil, nil, err
 	}
 	printDumpTenantLine("FROM", src)
-	dst, err := lookupDumpTenant(toClient, toProject.ID, domain, "TO")
-	if err != nil {
+	if err := withAccessRecovery(&toClient.SystemClient, toGap, func() (lerr error) {
+		dst, lerr = lookupDumpTenant(toClient, toProject.ID, domain, "TO")
+		return lerr
+	}); err != nil {
 		return nil, nil, err
 	}
 	printDumpTenantLine("TO", dst)
